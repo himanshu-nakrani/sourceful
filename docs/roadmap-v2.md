@@ -306,3 +306,27 @@ Ranked by interview signal × solo-buildable × differentiation:
 **Stop:** new chat UI, more file types/loaders without evals, 50 shallow
 connectors (2–3 deep with ACL sync only if the ACL story needs it), generic
 summarisation, multimodal commitment (spike only).
+
+### From GenAI project specs (2026-12-29)
+
+**Spec 03 — Enterprise agentic RAG → Sourceful (core):**
+- Document versioning with validity intervals (`valid_from`/`valid_to`); effective-date
+  queries ("which policy applied on 3 June, region West?"), exception-overrides-general
+  resolution, conflict surfacing when no priority rule exists.
+- Staged index revisions: build → count/citation-offset check → atomic switch, previous
+  revision retained for rollback.
+- Access enforcement end-to-end: search, snippets, reranking, citations, suggestions and
+  cached answers all check current permissions; revoked user cannot open an old citation
+  (404). Live permission/deletion check independent of index lag.
+- Deletion tombstones with purge progress across index, caches and derived content.
+- Claim-level citations (revision + section + text range), unsupported claims suppressed;
+  retrieved text is evidence, never authority to invoke tools.
+- Evaluation gates: recall@5 of required passages, cited-claim support rate, abstention
+  accuracy on unanswerable set, zero restricted passages in access-change tests.
+
+**Spec 08 — Multimodal document intelligence → Sourceful ingestion extension:**
+- Layout/table-aware parsing for invoices/forms; field-level extraction with per-field
+  confidence; low-confidence fields routed to a human review queue (same semantics as
+  citation verification: which fields need a person?).
+- Reviewed export of structured records; correction feedback loop into eval set.
+- Scope guard: ingestion extension only, not a standalone document product.

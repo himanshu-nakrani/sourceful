@@ -275,3 +275,34 @@ By **2026-12-01** what's deliberately NOT delivered: native mobile, fine-tuning,
 - **Quarterly:** re-read the competitor section. Things move fast — Onyx may close the SSO gap; a new competitor may appear. Update the table.
 
 Track A is the foundation. Track B unlocks markets. Track C makes them notice. Run them in parallel, but if a week forces a choice, **stabilize first.** A 10k-star repo that loses people on a bad upgrade is harder to recover than a 200-star repo that ships every Tuesday.
+
+---
+
+## Future scope — 2027 bets (research 2026-12-29)
+
+Repositioning: do not compete as a general RAG product (Open WebUI / RAGFlow /
+AnythingLLM / Onyx own breadth). Sourceful = **measured, permission-aware RAG
+reference implementation**, feeding Aegis. Freeze chat-UI and connector breadth.
+
+Ranked by interview signal × solo-buildable × differentiation:
+
+1. **RAG eval harness** — golden-set builder, recall@k / MRR / context precision,
+   faithfulness, citation accuracy, abstention rate; chunking/rerank A/B with
+   stats; CI gate. Reuse Aegis eval infrastructure. "Measured RAG" is the discriminator.
+2. **Citation verification + abstention** — claim→chunk entailment check, relevance
+   floor, "corpus silent" refusal, wrong-document detection.
+3. **ACL-aware retrieval** — per-document ACL pre-filter, tenant isolation,
+   permission-leak eval cases. Free, where Onyx paywalls permission sync. DPDP angle.
+4. **Sourceful as MCP server** — permission-scoped corpus search for
+   Claude/Cursor/agents, with citations + ACL. Distribution without a UI war.
+5. **Ingestion that doesn't lie** — layout/table-aware parsing, heading-path
+   prefixes, parent-child chunks, deterministic IDs, incremental re-index,
+   ingestion report flagging zero-text pages.
+6. **Agentic RAG with budgets** — query decomposition, iterative retrieval, stop
+   conditions, cost cap — via Aegis graph export, bridging the two projects.
+7. **Local/private mode** — Ollama/small models, local embeddings, PII redaction
+   at ingest, DPDP data-residency doc.
+
+**Stop:** new chat UI, more file types/loaders without evals, 50 shallow
+connectors (2–3 deep with ACL sync only if the ACL story needs it), generic
+summarisation, multimodal commitment (spike only).

@@ -755,6 +755,37 @@ h1, h2, h3, h4 {
 .text-display { font-size: var(--text-display); }
 .text-display-lg { font-size: var(--text-display-lg); }
 
+/* Secret-input visibility toggle */
+.password-control {
+  position: relative;
+}
+
+.password-control input {
+  padding-right: 3.25rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 1.65rem;
+  right: 0.125rem;
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
 /* ===================================================================
    Focus ring utility
    =================================================================== */

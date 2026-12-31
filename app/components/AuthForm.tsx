@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 import type { AuthUser } from "../lib/api";
 import { startGoogleOAuth } from "../lib/oauth";
@@ -51,6 +51,7 @@ export default function AuthForm({
   const [mode, setMode] = React.useState<"login" | "signup">("login");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [googleClientId, setGoogleClientId] = React.useState<string | null>(null);
@@ -187,16 +188,28 @@ export default function AuthForm({
             placeholder="you@example.com"
             autoComplete="email"
           />
-          <TextField
-            label="Password"
-            type="password"
-            required
-            minLength={mode === "signup" ? 8 : undefined}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder={mode === "login" ? "Enter your password" : "Minimum 8 characters"}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-          />
+          <div className="password-control">
+            <TextField
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={mode === "signup" ? 8 : undefined}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={mode === "login" ? "Enter your password" : "Minimum 8 characters"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+            />
+            <button
+              type="button"
+              className="password-toggle focus-ring"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              title={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((visible) => !visible)}
+            >
+              {showPassword ? <EyeOff size={16} strokeWidth={1.8} aria-hidden="true" /> : <Eye size={16} strokeWidth={1.8} aria-hidden="true" />}
+            </button>
+          </div>
 
           {error ? <ErrorBanner message={error} /> : null}
 

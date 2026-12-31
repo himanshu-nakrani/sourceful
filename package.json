@@ -34,6 +34,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:backend": "pytest -q backend/tests",
+    "test:frontend": "node --import tsx --test app/lib/*.test.ts",
     "check": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
@@ -56,6 +57,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.18",
     "typescript": "^5"
   }
 }

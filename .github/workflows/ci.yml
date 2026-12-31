@@ -31,11 +31,16 @@ jobs:
       - name: Frontend lint
         run: npm run lint
 
+      - name: Frontend behavioral tests
+        run: npm run test:frontend
+
       - name: Frontend build
         run: npm run build
 
-      - name: Backend tests
-        run: pytest -q backend/tests
+      - name: Backend tests and coverage
+        run: |
+          coverage run --source=backend --omit='backend/tests/*,backend/tests/**/*' -m pytest -q backend/tests
+          coverage report -m
 
       - name: Docstring coverage (RAG pipeline modules)
         run: bash scripts/check_docstrings_rag_modules.sh

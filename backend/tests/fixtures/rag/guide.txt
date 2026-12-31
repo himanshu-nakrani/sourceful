@@ -1,0 +1,3 @@
+The capital of France is Paris.
+Pgvector stores embeddings for similarity search.
+The guide retrieval marker is GUIDE-101.

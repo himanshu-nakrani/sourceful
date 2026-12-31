@@ -130,6 +130,22 @@ export default function DocumentLibrary({ onUploadClick }: DocumentLibraryProps)
   const hasActiveFilters = search.trim().length > 0 || statusFilter !== "all";
 
   const hasProviderKey = Boolean(settings.providerApiKey?.trim());
+  const onboardingSteps = [
+    {
+      title: hasProviderKey ? "Upload" : "Connect",
+      description: hasProviderKey
+        ? "PDF, DOCX, TXT, MD, CSV, XLSX, PPTX, and HTML."
+        : "Add an OpenAI or Gemini key in Settings.",
+    },
+    {
+      title: "Index",
+      description: "The worker chunks and embeds text in the background.",
+    },
+    {
+      title: "Ask",
+      description: "Ask questions and inspect the passages behind each answer.",
+    },
+  ];
   const isEmptyCollection =
     !documentsLoading && !documentsError && workspaceDocuments.length === 0;
   const countLabel =
@@ -231,6 +247,18 @@ export default function DocumentLibrary({ onUploadClick }: DocumentLibraryProps)
               )}
               <span>{hasProviderKey ? "Upload document" : "Connect provider"}</span>
             </button>
+            <ol className="library-onboarding" aria-label="Getting started">
+              {onboardingSteps.map((step, index) => (
+                <li key={step.title}>
+                  <span className="library-onboarding-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="library-onboarding-note">Self-hosted · BYOK · source-linked answers</p>
           </section>
         ) : (
           <section className="library-browser" aria-label="Documents">
@@ -783,9 +811,62 @@ export default function DocumentLibrary({ onUploadClick }: DocumentLibraryProps)
           line-height: 1.6;
         }
 
+        .library-onboarding {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+          max-width: 680px;
+          margin: 28px 0 0;
+          padding: 0;
+          list-style: none;
+        }
+
+        .library-onboarding li {
+          padding: 16px;
+          border: 1px solid var(--border);
+          border-radius: var(--radius-md);
+          background: var(--bg-surface);
+        }
+
+        .library-onboarding-index {
+          display: block;
+          margin-bottom: 10px;
+          color: var(--accent-primary);
+          font-family: var(--font-mono), ui-monospace, monospace;
+          font-size: 10px;
+          letter-spacing: 0.08em;
+        }
+
+        .library-onboarding h3 {
+          margin: 0 0 6px;
+          color: var(--text-primary);
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        .library-onboarding p {
+          margin: 0;
+          color: var(--text-secondary);
+          font-size: 12px;
+          line-height: 1.55;
+        }
+
+        .library-onboarding-note {
+          margin: 14px 0 0;
+          color: var(--text-tertiary);
+          font-size: 11px;
+        }
+
         .library-no-results {
           padding: 36px 10px;
           border-bottom: 1px solid var(--border, rgba(41, 42, 39, 0.13));
+        }
+
+        @media (max-width: 640px) {
+          .library-onboarding {
+            grid-template-columns: 1fr;
+            max-width: 420px;
+          }
         }
 
         .library-no-results h2 {

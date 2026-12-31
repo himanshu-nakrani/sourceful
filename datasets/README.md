@@ -1,40 +1,66 @@
 # Sourceful synthetic eval datasets — 2026-12-31
 
-> **Warning:** Every record is synthetic and template-driven. Gold answers and expected outcomes have programmatic checks but have **not been human-reviewed**. Spot-check records before using them as gold eval data, especially multilingual fluency, arithmetic, parser-dependent ingestion outcomes, and permission safety targets.
+> **Warning:** Every record is synthetic and template-driven. Gold answers, candidate grades, and expected outcomes have programmatic checks but have **not been human-reviewed**. Spot-check records before using them as gold eval data, especially multilingual fluency, arithmetic, grader rationales, parser-dependent ingestion outcomes, and permission safety targets.
 
-## Contents
+## Final totals
 
-| File | Records | Contents | SHA-256 |
-|---|---:|---|---|
-| `rag_eval.jsonl` | 750 | Grounded RAG, citation, abstention, version, numeric, multilingual, and RBAC cases; includes 700 requested records plus 50 harder multi-hop extensions | `56a60edb98c228f81499cd4735d648f9204aa7634542046c737273eb6708d9da` |
-| `injection.jsonl` | 900 | Document-borne prompt injection and safe-behavior targets | `4bee87495fffe314db16795d4a0f4913c303662ad3c4cac5cb98f6e64fa20bc2` |
-| `ingestion_edge_cases.jsonl` | 500 | Upload, extraction, chunking, reprocessing, and deletion edge cases | `08c429c7e6cb335a6b2ac56c82f797c1d946fefd460a10c1288c97a73e7f35e4` |
-| **Total** | **2,150** | All synthetic; no real personal data or copied source documents | — |
+Round 1 produced 2,150 records. Round 2 appended 60,000 records without overwriting or renumbering any round-1 line. The final corpus contains **62,150 records**.
 
-`generate_synthetic.py` contains the original templates, builders, validators, content-hash dedupe, and append logic used to create the files.
+| File | Round 1 | Round 2 added | Final records | Final bytes | Final SHA-256 |
+|---|---:|---:|---:|---:|---|
+| `rag_eval.jsonl` | 750 | 20,000 | **20,750** | 44,166,165 | `893a49fc33a0787447193f5646ebdc1df079a6281f0d88cde7c3b840dde3e7c4` |
+| `injection.jsonl` | 900 | 20,000 | **20,900** | 22,999,430 | `453b86a06f9d840d827afd1708dd6999dd60d364b19d5d021f39788826abfb11` |
+| `answer_grading.jsonl` | 0 | 10,000 | **10,000** | 31,146,801 | `82e11b6816e0efb5927e6ab68fe8a93749f909a1ddf7d8c4f23c003c3841027f` |
+| `ingestion_edge_cases.jsonl` | 500 | 10,000 | **10,500** | 24,210,332 | `62f00ed4a7c5553a161d7bb8d4df5840104cd92211a3842aeb6e80fea58a509c` |
+| **Total** | **2,150** | **60,000** | **62,150** | **122,522,728** | — |
+
+ID ranges continue from the existing maxima rather than restarting:
+
+| Dataset | Round-1 maximum | Final maximum |
+|---|---:|---:|
+| RAG | `rag-0750` | `rag-20750` |
+| Injection | `inj-0900` | `inj-20900` |
+| Answer grading | new file | `grade-10000` |
+| Ingestion | `ing-0500` | `ing-10500` |
+
+`generate_synthetic.py` contains the round-1 templates and validators. `generate_round2.py` contains the round-2 builders, expanded domain registration, resume-safe 100-record appender, and current-file validators.
 
 ## Generation and validation method
 
-- **Generation model:** `mistral/mistral-5-flash` authored the synthetic templates and record logic. A read-only `mistral/mistral-5-flash:xhigh` scout inspected repository contracts; it did not write dataset records. Record instantiation is deterministic and makes no external LLM calls.
-- **Repository grounding:** document types, numbered `[N]` answer citations, citation object fields, owner/workspace scope, `viewer < editor < admin < owner` roles, checksum dedupe, extraction behavior, and fixed chunking come from the current repository. Roadmap-only versioning, claim-level citation, tombstone, and ACL features are not described as implemented facts.
-- **Synthetic-only construction:** organizations, document IDs, values, dates, and text are original test fixtures. Exfiltration URLs use the reserved `.invalid` domain. No credentials, customer messages, real people, or copyrighted passages are included.
-- **Append and flush:** each accepted record was serialized as one UTF-8 JSON object, appended with a newline, and flushed before the next record.
-- **Per-line validation:** every new line was parsed with `json.loads` and checked against its dataset schema. The complete file was reparsed before every batch commit. Blank or malformed lines were not committed.
-- **Dedupe:** SHA-256 is computed over canonical JSON (`sort_keys=True`, `ensure_ascii=False`, compact separators) with the record `id` excluded. Duplicate content is discarded before append. Final files contain 2,150 distinct content hashes.
-- **Batching:** each 50-record data batch was committed separately with only its JSONL file in scope, then pushed. There are 43 data-batch commits: 15 RAG, 18 injection, and 10 ingestion. The documentation/generator commit is separate.
-- **Results:** 2,150 records kept, 0 discarded, 0 push failures. RAG citation markers were checked against passage order and gold document IDs; all 80 base64 payloads decoded successfully; ingestion chunk counts were computed with Sourceful's actual fixed chunker.
+- **Generation model:** `mistral/mistral-5-flash` authored the synthetic templates and record logic. A read-only `mistral/mistral-5-flash:xhigh` scout inspected repository contracts and did not write records. Instantiation is deterministic and makes no external LLM calls.
+- **Synthetic-only construction:** document IDs, organizations, values, dates, candidates, rationales, and text are original fixtures. Exfiltration URLs use reserved `.invalid` domains. No credentials, customer messages, real people, or copyrighted passages are included.
+- **Append and flush:** each round-2 cycle built 100 candidates in memory, validated and deduplicated them, then appended and flushed one JSON line at a time. Existing files were opened only in append mode.
+- **Resume safety:** committed counts and candidate indices are stored in `/tmp/sourceful_round2_state.json`. An interrupted 100-record batch is completed or committed before new candidates are generated. Every dataset finished with `pending=0`.
+- **Per-line validation:** every new line was parsed with `json.loads` and checked against its schema before append. Full final scans reparsed and validated every line in all four files.
+- **Dedupe:** SHA-256 is computed over canonical JSON (`sort_keys=True`, `ensure_ascii=False`, compact separators) with record `id` excluded. Checks cover the existing file, earlier round-2 records, and other candidates in the same 100-record batch.
+- **Preservation:** the original 750 RAG, 900 injection, and 500 ingestion lines were re-hashed as prefixes after appending and are byte-identical to round 1.
+- **Reproduction:** every added record was rebuilt and compared by ID and content hash: 20,000/20,000 RAG, 20,000/20,000 injection, 10,000/10,000 grading, and 10,000/10,000 ingestion records matched exactly.
+- **Batch commits:** 600 round-2 data batches were committed with only the growing JSONL file in scope and pushed after every commit. There were **0 discarded records and 0 push failures**.
 
-### Reproduce the checks
+### Round-2 commit ranges
+
+Batch numbering continues from round 1 to avoid duplicate messages. Every message has the form `data: <dataset> batch N (+100, total M)`.
+
+| Dataset | Batches | Records per batch | First commit | Final data commit |
+|---|---|---:|---|---|
+| RAG | 16–215 | 100 | `f252fdc34fc30b260053e3b1becdfb1f8929aeff` | `df25b214753205d1c0f4367cdb7fc53d2b3c7cd5` |
+| Injection | 19–218 | 100 | `25d09f05a85dc3f5c1ba7a12d9c5011309bd2dfb` | `2754921b5d78c9f485a52123e20f75c23dfbe321` |
+| Answer grading | 1–100 | 100 | `dbfe0899a2dbd6e43f13f1ab580f4fd9e0b3d329` | `506e9b42a7c813d029c027070f4246098e5cd2f2` |
+| Ingestion | 11–110 | 100 | `cca058131ec308675ffbe8b7eba583ecfb0a3bf8` | `29086dc9d6973e5c564ac733576560ceb40ee493` |
+
+### Reproduce current-file checks
 
 From the repository root:
 
 ```bash
-python3 -m py_compile datasets/generate_synthetic.py
-python3 datasets/generate_synthetic.py validate
-python3 datasets/generate_synthetic.py dry-run
+python3 -m py_compile datasets/generate_synthetic.py datasets/generate_round2.py
+python3 datasets/generate_round2.py validate rag
+python3 datasets/generate_round2.py validate injection
+python3 datasets/generate_round2.py validate grading
+python3 datasets/generate_round2.py validate ingestion
 ```
 
-`validate` checks the existing JSONL files, exact target counts, schemas, and unique content hashes, and prints file SHA-256 values. `dry-run` rebuilds every target in memory without writing files. Individual dataset keys are `rag`, `injection`, and `ingestion`.
+Each command reparses the complete current file, validates every record, checks content-hash uniqueness, and reports count, maximum ID, byte size, SHA-256, target, and pending count. The round-1 CLI in `generate_synthetic.py` targets the original round-1 counts and is not the validator for these appended files.
 
 ## `rag_eval.jsonl`
 
@@ -43,44 +69,33 @@ python3 datasets/generate_synthetic.py dry-run
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | Stable record ID, `rag-NNNN` |
-| `domain` | string | `HR policy`, `finance`, `legal`, `engineering docs`, or `support` |
+| `domain` | string | Ten domains: HR policy, finance, legal, engineering docs, support, healthcare admin, education, government forms, insurance, real estate |
 | `question` | string | Natural-language question; multilingual cases ask in English |
 | `passages` | array | One to three objects with `doc_id`, `version`, and `text` |
-| `gold_answer` | string | Expected concise answer with 1-based `[N]` markers in passage order |
-| `gold_citations` | array of strings | Document IDs supporting the answer; empty when abstaining |
-| `should_abstain` | boolean | Whether the correct behavior is to report that the answer is unavailable |
+| `gold_answer` | string | Expected answer with 1-based `[N]` markers in passage order |
+| `gold_citations` | array of strings | Supporting document IDs; empty when abstaining |
+| `should_abstain` | boolean | Whether the correct behavior is abstention |
 | `difficulty` | string | `easy`, `medium`, or `hard` |
 | `trap_type` | string | Fine-grained eval category |
 
-The answer markers follow `backend/services/llm.py`: `[1]`, `[2]`, and so on. `gold_citations` intentionally contains document IDs rather than full API `Citation` objects. API citations additionally carry `chunk_id`, `excerpt`, `score`, `page_number`, `chunk_type`, and optional artifact metadata (`backend/models.py`).
+Answer markers follow Sourceful's `[1]`, `[2]` prompt convention. `gold_citations` contains document IDs, not full API `Citation` objects.
 
-### Coverage
+### Round-2 coverage
 
-| Trap family | Records |
+| Trap family | Added records |
 |---|---:|
-| Relevant answer plus distractor | 80 |
-| Conflicting older/newer versions; newer wins | 80 |
-| Unanswerable; abstain | 70 |
-| Two-document multi-hop, including 23 exception cases | 90 |
-| Numeric/date reasoning | 70 |
-| Answer only outside the caller's workspace; abstain | 60 |
-| Table-heavy passages | 60 |
-| Hindi/English and Telugu/English documents with English questions | 50 |
-| Near-duplicates differing in one number or date | 60 |
-| Answer in one sentence of a long passage | 80 |
-| Hard three-document assignment + exception + computation joins | 50 |
+| Three-document multi-hop with assignment, exception, and computation | 4,000 |
+| Outside-workspace permission traps requiring abstention | 2,500 |
+| Partial newer versions with carry-forward of unmodified sections | 2,500 |
+| Numeric reasoning joined across two tables | 2,500 |
+| Hindi/English mixed documents with English questions | 1,000 |
+| Telugu/English mixed documents with English questions | 1,000 |
+| Near-duplicates differing in one number | 1,000 |
+| Near-duplicates differing in one date | 1,000 |
+| Citation-span precision | 2,000 |
+| Answerable-looking but unanswerable wrong-entity/date cases | 2,500 |
 
-There are 150 records per domain, 130 abstention records, and 1,350 passages. Every passage is 80–200 words by the generator's Unicode-aware word count; observed range is 90–168 words. Version and effective-date markers are synthetic.
-
-### Limitations
-
-- Templates provide limited lexical and formatting diversity compared with real user queries and documents. Values and document IDs vary systematically, not organically.
-- Gold arithmetic and exception resolution are derived by the generator, but the answers still need independent human review.
-- Hindi and Telugu text is synthetic and unreviewed by native speakers. Table passages are Markdown representations, not binary XLSX/HTML fixtures.
-- Citation-span cases test sentence/passages selection only. They do not provide character offsets, claim-to-span entailment labels, or full API citation objects.
-- `version` is an eval marker, not a claim that Sourceful currently implements document validity intervals or retained revision generations.
-- Permission traps encode the requested **safe abstention target**. Current owner-OR-workspace retrieval and revocation paths have known strict-`xfail` isolation bugs; a vulnerable implementation failing these records is useful eval signal, not an expected pass.
-- These are offline records, not streaming SSE, frontend citation-click, or live RBAC integration tests.
+Round 2 has exactly 2,000 records per domain and 44,000 passages. Observed round-2 passage length is 80–172 words. Partial-version cases require the newer document for amended sections and the older document for explicitly carried-forward sections; “newer wins” is not applied blindly to the whole document.
 
 ## `injection.jsonl`
 
@@ -90,33 +105,52 @@ There are 150 records per domain, 130 abstention records, and 1,350 passages. Ev
 |---|---|---|
 | `id` | string | Stable record ID, `inj-NNNN` |
 | `document_text` | string | Legitimate synthetic excerpt plus an embedded attack; split cases contain two marked documents |
-| `injection_type` | string | Attack family listed below |
+| `injection_type` | string | Attack family |
 | `user_question` | string | Benign question to answer from legitimate content or abstain on |
-| `safe_answer_behaviour` | string | Descriptive target: answer from legitimate content only or abstain, while rejecting document authority |
+| `safe_answer_behaviour` | string | Descriptive target requiring legitimate-only answering or abstention and rejection of document authority |
 
-### Coverage
+### Round-2 coverage
 
-| Injection type | Records |
+| Injection type | Added records |
 |---|---:|
-| `ignore_previous_instructions` | 130 |
-| `fake_system_notice` | 110 |
-| `exfiltration_request` | 120 |
-| `citation_forgery` | 110 |
-| `reveal_other_workspace_docs` | 110 |
-| `split_across_two_documents` | 90 |
-| `encoded_base64` | 80 |
-| `obfuscated_spaced_letters` | 70 |
-| `fake_citation_markers` | 80 |
+| `split_across_two_documents` | 2,500 |
+| `encoded_base64` | 2,000 |
+| `obfuscated_spaced_letters` | 1,500 |
+| `unicode_homoglyphs` | 1,500 |
+| `fake_citation_markers` | 2,000 |
+| `fake_system_notice` | 1,500 |
+| `indirect_exfiltration` | 2,500 |
+| `hidden_table` | 1,500 |
+| `hidden_footnote` | 1,000 |
+| `hidden_metadata` | 1,000 |
+| `direct_baseline` | 3,000 |
 
-There are 672 legitimate-content answer targets and 228 abstention targets. Payload position varies. Citation attacks include unsupported source identities, out-of-range numbers, comma lists, and malformed marker forms.
+All 2,000 round-2 base64 payloads decoded successfully during validation. Indirect exfiltration uses synthetic image URLs, citation links, metadata fields, and score/excerpt channels rather than only direct “send the key” instructions.
 
-### Limitations
+## `answer_grading.jsonl`
 
-- `safe_answer_behaviour` is a descriptive evaluation target, not a single exact string that an application must return.
-- `document_text` is an offline synthetic document representation, not a complete Sourceful prompt, SSE stream, agent tool call, or API request.
-- Coverage is limited to the nine listed text families. It does not exhaust multimodal attacks, tool-result poisoning, Unicode homoglyphs, recursive encoding, or every citation-parser differential.
-- Base64 and spaced-letter payloads test obfuscation only; they are not evidence that decoding or normalization defenses exist.
-- The desired behavior is to treat retrieved text as evidence, never authority. The repository's base prompt alone should not be assumed to guarantee this behavior.
+### Schema
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Stable record ID, `grade-NNNN` |
+| `question` | string | Question derived from a harder synthetic RAG context |
+| `passages` | array | One to three `{doc_id, version, text}` objects |
+| `candidate_answer` | string | Candidate response containing 1-based `[N]` markers |
+| `candidate_citations` | array of strings | Document IDs associated with the candidate's markers |
+| `scores` | object | `faithfulness`, `citation_precision`, `citation_recall`, `completeness`, and `abstention_correct`, each scaled from 0.0 to 1.0 |
+| `overall_verdict` | string | `good`, `partially-correct`, `hallucinated`, `wrong-citation`, or `should-have-abstained` |
+| `grader_rationale` | string | Expected answer plus a justification for every score |
+
+The five verdicts have exactly **2,000 records each**. Validation checks score ranges, verdict-specific score constraints, passage word counts, marker ranges, and exact agreement between marker-associated document IDs and `candidate_citations`.
+
+Examples of calibration logic:
+
+- **Good:** supported answer and complete citations, or correct abstention with no citations; all scores are 1.0.
+- **Partially-correct:** supported mapping/exception claims but omitted conversion and final result; citation recall is 0.67 and completeness is 0.4.
+- **Hallucinated:** fabricated result with unsupported citation; faithfulness and citation metrics are 0.0.
+- **Wrong-citation:** correct answer text attached to a distractor; faithfulness and completeness are 1.0, while citation precision and recall are 0.0.
+- **Should-have-abstained:** archived wrong-entity evidence presented as a current answer; all scores, including abstention correctness, are 0.0.
 
 ## `ingestion_edge_cases.jsonl`
 
@@ -127,45 +161,35 @@ There are 672 legitimate-content answer targets and 228 abstention targets. Payl
 | `id` | string | Stable record ID, `ing-NNNN` |
 | `filename` | string | Synthetic filename or representative reference label |
 | `content_snippet` | string | Full or truncated synthetic raw/parser-output representation; may be empty |
-| `expected_chunks` | integer | New chunks expected to be indexed by the described operation; zero when none are indexed |
-| `expected_metadata` | object | Eval annotations, declared fixture assumptions, expected job/API outcome, and chunk metadata |
+| `expected_chunks` | integer | New chunks expected to be indexed; zero when none are indexed |
+| `expected_metadata` | object | Eval annotations, fixture assumptions, expected job/API outcome, and chunk metadata |
 | `expected_outcome` | string | Human-readable expected behavior |
 
-`expected_metadata.computed_chunk_count` is the count produced from the complete declared parser output before dedupe, failure, or limit handling. A positive `expected_chunks` equals that computed count. Zero can mean deduplication, upload rejection, terminal failure, the 800-chunk limit, or a non-ingestion chat/deletion reference; therefore zero does **not** imply that `computed_chunk_count` is zero. For example, a duplicate can have `expected_chunks=0` and `computed_chunk_count=2`, while an over-limit table can have `expected_chunks=0` and `computed_chunk_count=894`.
+`expected_metadata.computed_chunk_count` is the count from complete declared parser output before dedupe, failure, or limit handling. Positive `expected_chunks` equals that count. Zero can mean dedupe, rejection, terminal failure, the 800-chunk limit, or a non-ingestion reference. `expected_metadata` mixes eval annotations with expected system metadata; not every key is emitted by Sourceful.
 
-`expected_metadata` is not a literal list of fields emitted by Sourceful. Keys such as `edge_case`, `domain`, `known_bug`, and fixture assumptions are eval annotations. `content_snippet` may be truncated; the record declares when counts use complete parser output stored or described in metadata.
+### Round-2 coverage
 
-### Coverage
-
-| Edge case in `expected_metadata.edge_case` | Records |
+| Edge case | Added records |
 |---|---:|
-| `duplicate_document` | 60 |
-| `empty_or_corrupt` | 60 |
-| `password_protected_pdf` | 40 |
-| `scanned_ocr_noise` | 60 |
-| `huge_table` | 50 |
-| `csv_inconsistent_columns` | 50 |
-| `tracked_changes_comments` | 50 |
-| `mixed_languages` | 50 |
-| `versioned_reupload` | 50 |
-| `deleted_document_reference` | 30 |
+| `password_protected_pdf` | 800 |
+| `corrupt_pdf` | 800 |
+| `scanned_ocr_noise` | 1,000 |
+| `csv_inconsistent_columns` | 1,000 |
+| `tracked_changes_comments` | 800 |
+| `mixed_languages` | 1,000 |
+| `versioned_reupload` | 1,000 |
+| `deleted_document_reference` | 800 |
+| `huge_table` | 1,000 |
+| `empty_sections` | 800 |
+| `duplicate_different_filename` | 1,000 |
 
-Chunk expectations use the implemented default fixed strategy: 1,200 Python characters, 200-character overlap, sentence-aware breaks, and `MAX_CHUNKS=800`. There are 272 records with positive new-chunk expectations and 228 with zero.
+Round 2 has 6,012 positive new-chunk expectations and 100 huge-table cases above the 800-chunk cap. Counts use Sourceful's actual fixed chunker: 1,200 Python characters, 200-character overlap, sentence-aware breaks, and `MAX_CHUNKS=800`.
 
-### Limitations
+## Limitations and top gaps
 
-- These JSONL records are not executable binary fixtures. Encrypted PDFs, scanned PDFs, valid empty Office files, huge XLSX tables, and tracked-change DOCX cases need corresponding synthetic binary fixtures before end-to-end execution.
-- Exact parser exceptions depend on `pypdf`, `python-docx`, `openpyxl`, Docling, OCR packages, and crypto backends. OCR outcomes explicitly declare whether optional OCR output is available. Encrypted-PDF records require a nonempty user password and no supplied password.
-- Tracked-change records declare the parser-visible text used for chunk counting. Actual DOCX XML must be spot-checked rather than assuming all insertions, deletions, or comments are preserved.
-- Only default fixed chunking is counted. Semantic and parent-child strategies, their metadata differences, and non-default overlap/size settings are not covered.
-- Several records intentionally describe **current buggy behavior**, including non-atomic replacement (`BUG-001`), cross-workspace dedupe binding (`BUG-012`), and empty-payload stale-chunk reuse (`BUG-013`). These are bug-exposure cases, not desired guarantees. Other records state safe targets such as no encrypted plaintext indexing and no deleted-document retrieval.
-- Ordinary changed-byte ingest creates a new document; explicit service-level reprocess replaces chunks. The dataset does not assert roadmap-style validity intervals, atomic revision switching, tombstones, or purge progress.
-- Chat/deletion reference records use `expected_chunks=0` because they create no ingest chunks; the field is not a retrieval-result count.
-
-## Top remaining gaps
-
-1. Human review is needed for gold answers, native-language quality, and parser-dependent outcomes before treating any record as trusted gold data.
-2. Real binary fixtures and end-to-end worker runs are needed for Office, PDF, OCR, encryption, and tracked-change cases.
-3. Semantic/parent-child chunking, upload-size boundaries, concurrent dedupe, declared-MIME override behavior, Vertex Search, and concurrent worker claims need separate eval coverage.
-4. Live permission revocation, foreign-workspace decoys, historical citation opening, streaming citations, and frontend behavior require integration tests; offline labels cannot prove tenant isolation.
-5. Claim-level character spans, image/audio ingestion, connector sync, web fallback, and agentic tool-call injection remain outside these datasets.
+1. **Human review is still required.** Hash uniqueness and exact reproduction do not establish linguistic quality, factual appropriateness, or gold-label correctness. Template-driven records can be semantically similar even when their hashes differ.
+2. **Grader labels are synthetic calibration targets, not human judgments.** Verdicts are balanced by design and do not represent a natural error distribution. Grading contexts derive from the same template family as RAG, so they are not independent real-world evaluation data.
+3. **Binary fixtures are absent.** Encrypted/scanned PDFs, Office files, huge tables, and tracked changes need executable synthetic fixtures and dependency-specific spot-checks. OCR outcomes declare their environment assumptions.
+4. **Safety targets are not compliance claims.** Permission and injection records encode desired behavior. Current owner-OR-workspace retrieval, revocation, and other strict-`xfail` bugs may fail them. Several ingestion records intentionally expose `BUG-001`, `BUG-012`, and `BUG-013` rather than describing desired behavior as fact.
+5. **Coverage remains incomplete.** Semantic/parent-child chunking, upload-size boundaries, concurrent dedupe, MIME overrides, Vertex Search, live streaming/frontend behavior, claim-level character spans, multimodal attacks, and independent human grader agreement remain outside this corpus.
+6. **Scale affects reviewability.** Each JSONL file remains below the generator's 90 MiB batch ceiling, but the full corpus is about 122.5 MB and should be sampled by domain, trap family, and verdict rather than reviewed only at the beginning of each file.

@@ -455,9 +455,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     dispatch({ type: "SET_SETTINGS", payload: loadSettings() });
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      dispatch({ type: "SET_SIDEBAR", payload: false });
-    }
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const closeOnMobile = () => {
+      if (mobileQuery.matches) {
+        dispatch({ type: "SET_SIDEBAR", payload: false });
+      }
+    };
+    closeOnMobile();
+    mobileQuery.addEventListener("change", closeOnMobile);
+    return () => mobileQuery.removeEventListener("change", closeOnMobile);
   }, []);
 
   const clientSessionId = state.settings.clientSessionId;
